@@ -3,11 +3,11 @@
 #include <string.h>
 #include "libody.h"
 
-void runSh(const char *fpath);
-void runBat(const char *fpath);
-void runC(const char *fpath);
-void runCpp(const char *fpath);
-void runPy(const char *fpath);
+void run_sh(const char *fpath);
+void run_bat(const char *fpath);
+void run_c(const char *fpath);
+void run_cpp(const char *fpath);
+void run_py(const char *fpath);
 
 OdyDocKind ody_doc_kind(const char *type)
 {
@@ -38,19 +38,19 @@ int ody_doc_exec(const char *fpath, const char *type)
 	if (fpath == NULL || type == NULL)
 		return 1;
 	if (!strcmp(type, "sh")) {
-		runSh(fpath);
+		run_sh(fpath);
 	}
 	else if (!strcmp(type, "bat")) {
-		runBat(to_winpath(fpath));
+		run_bat(to_winpath(fpath));
 	}
 	else if (!strcmp(type, "c")) {
-		runC(fpath);
+		run_c(fpath);
 	}
 	else if (!strcmp(type, "cpp")) {
-		runCpp(fpath);
+		run_cpp(fpath);
 	}
 	else if (!strcmp(type, "py")) {
-		runPy(fpath);
+		run_py(fpath);
 	}
 	else {
 		return 1;
@@ -58,14 +58,14 @@ int ody_doc_exec(const char *fpath, const char *type)
 	return 0;
 }
 
-int ody_doc_edit(const char *fpath)
+int ody_doc_edit(Odyconf *conf, const char *fpath)
 {
-	if (fpath == NULL)
+	const char *doc_editor;
+
+	if (conf == NULL || fpath == NULL)
 		return 1;
-	if (OSTYPE)
-		return system(cat("notepad.exe %s", fpath));
-	else
-		return system(cat("gedit %s", fpath));
+	doc_editor = ocfg_editor(conf);
+	return system(cat("%s %s", doc_editor, fpath));
 }
 
 Laparc *ody_doc_next(void *headptr, Laparc *ptr)

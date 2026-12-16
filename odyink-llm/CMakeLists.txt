@@ -2,6 +2,14 @@ cmake_minimum_required(VERSION 3.24)
 
 project(odyink_gui LANGUAGES C CXX)
 
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" ODYINK_VERSION LIMIT_COUNT 1)
+string(STRIP "${ODYINK_VERSION}" ODYINK_VERSION)
+if(ODYINK_VERSION STREQUAL "")
+	message(FATAL_ERROR "VERSION file is missing or empty: ${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+	"${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
+
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 17)
@@ -66,6 +74,9 @@ function(odyink_app target gui_source output_subdir)
 		RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/${output_subdir}"
 	)
 	target_compile_definitions(${target} PRIVATE SDL_MAIN_HANDLED)
+	target_compile_definitions(${target} PRIVATE
+		ODYINK_VERSION="${ODYINK_VERSION}"
+	)
 	target_link_libraries(${target} PRIVATE
 		libody
 		odygui

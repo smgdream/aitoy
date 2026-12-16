@@ -6,8 +6,15 @@
 
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace odygui {
+
+struct DroppedFile {
+	std::string path;
+	float x = 0.0f;
+	float y = 0.0f;
+};
 
 class Shell {
 public:
@@ -19,6 +26,7 @@ public:
 
 	SDL_Window *window(void) const { return window_; }
 	bool ini_existed(void) const { return ini_existed_; }
+	std::vector<DroppedFile> take_dropped_files(void);
 
 private:
 	SDL_Window *window_ = NULL;
@@ -29,6 +37,7 @@ private:
 	bool imgui_ready_ = false;
 	bool gl_ready_ = false;
 	bool sdl_ready_ = false;
+	std::vector<DroppedFile> dropped_files_;
 };
 
 ImGuiID draw_dock_host(const char *dockspace_id

@@ -14,10 +14,12 @@ Odyconf *ocfg_set_path(Odyconf *ptr, const char *cfg_file)
 
 	ptr->path.data_dir[0] = '\0';
 	ptr->path.website[0] = '\0';
+	ptr->path.editor[0] = '\0';
 	if (fp != NULL) {
 		while (fgets(tmpstr, sizeof tmpstr, fp) != NULL) {
 			sscanf(tmpstr, "datapath=%s", ptr->path.data_dir);
 			sscanf(tmpstr, "website=%s", ptr->path.website);
+			sscanf(tmpstr, "editor=%[^\r\n]", ptr->path.editor);
 		}
 		fclose(fp);
 	}
@@ -54,13 +56,25 @@ Odyconf *ocfg_set_website(Odyconf *ptr, const char *website)
 	return ptr;
 }
 
+Odyconf *ocfg_set_editor(Odyconf *ptr, const char *editor)
+{
+	if (editor == NULL || editor[0] == '\0')
+		strcpy(ptr->path.editor, OSTYPE ? "notepad.exe" : "gedit");
+	else
+		strcpy(ptr->path.editor, editor);
+	return ptr;
+}
+
 
 int ocfg_save(const Odyconf *ptr, const char *cfg_file)
 {
+	const char *editor = ocfg_editor(ptr);
+
 	if (ptr->path.website[0] != '\0')
-		return fnewout(cfg_file, cat("datapath=%s\nwebsite=%s\n"
-			, ptr->path.data_dir, ptr->path.website));
-	return fnewout(cfg_file, cat("datapath=%s\n", ptr->path.data_dir));
+		return fnewout(cfg_file, cat("datapath=%s\nwebsite=%s\neditor=%s\n"
+			, ptr->path.data_dir, ptr->path.website, editor));
+	return fnewout(cfg_file, cat("datapath=%s\neditor=%s\n"
+		, ptr->path.data_dir, editor));
 }
 
 

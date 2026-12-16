@@ -9,6 +9,12 @@ LDFLAGS ?=
 LDLIBS ?=
 TARGET ?= OdyinkServer
 BUILD_DIR ?= build
+VERSION_FILE := ../../VERSION
+ODYINK_VERSION := $(strip $(shell cat $(VERSION_FILE) 2>/dev/null))
+ifeq ($(ODYINK_VERSION),)
+$(error VERSION file is missing or empty: $(VERSION_FILE))
+endif
+override CPPFLAGS += -DODYINK_VERSION='"$(ODYINK_VERSION)"'
 LIBODY_DIR := ../../libody
 LIBODY := $(LIBODY_DIR)/libody.a
 LIBODY_DEPS := $(shell find $(LIBODY_DIR) -type f \( -name '*.c' -o -name '*.h' -o -name 'Makefile' \) -print 2>/dev/null)
@@ -52,7 +58,7 @@ LD_MSG = @printf '  LD      %s\n' $@
 endif
 
 .DEFAULT_GOAL := gui
-.PHONY: all gui cui clean help
+.PHONY: all gui tui cui clean help
 
 all: gui
 
@@ -63,8 +69,10 @@ gui: $(GUI_BUILD_DIR)/CMakeCache.txt
 $(GUI_BUILD_DIR)/CMakeCache.txt:
 	$(Q)cmake -S ../.. -B $(GUI_BUILD_DIR) -G Ninja -DCMAKE_BUILD_TYPE=Release
 
-cui: $(BINARY)
-	@echo "CUI executable: $(BINARY)"
+tui: $(BINARY)
+	@echo "TUI executable: $(BINARY)"
+
+cui: tui
 
 $(LIBODY): $(LIBODY_DEPS)
 	$(Q)$(MAKE) -C $(LIBODY_DIR) --no-print-directory
@@ -79,7 +87,7 @@ $(BUILD_DIR)/%.o: %.c
 	$(CC_MSG)
 	$(Q)$(CC) $(CPPFLAGS) $(INCLUDES) $(CFLAGS) $(DEPFLAGS) -c -o $@ $<
 
-$(OBJECTS): Makefile
+$(OBJECTS): Makefile $(VERSION_FILE)
 
 clean:
 	$(Q)rm -rf $(BUILD_DIR) $(BINARY)
@@ -97,10 +105,10 @@ help:
 	@echo "Targets:"
 	@echo "  all        build the GUI (default)"
 	@echo "  gui        build $(GUI_BINARY)"
-	@echo "  cui        build the character interface $(BINARY)"
+	@echo "  tui        build the legacy TUI $(BINARY)"
 	@echo "  clean      remove build output"
 	@echo "  help       show this help"
 	@echo ""
-	@echo "Use V=1 to show CUI compiler commands."
+	@echo "Use V=1 to show TUI compiler commands."
 
 -include $(DEPS)

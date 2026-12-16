@@ -51,7 +51,7 @@ void doc_index(void)
 		
 		
 		printf("[N]ext     [R]efresh [P]rev\n");
-		printf("[O]ptions  [S]earch  [E]xit\n");
+		printf("[O]ptions  [S]earch  [Q]uit\n");
 		printf("\n");
 		printf("ID:");
 
@@ -99,7 +99,7 @@ void doc_index(void)
 				gen_sleep(2);
 			}
 			break;
-		case 'E':
+		case 'Q':
 			return;
 			break;
 		case 'B':

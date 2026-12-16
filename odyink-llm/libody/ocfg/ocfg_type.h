@@ -14,6 +14,7 @@
 struct ody_path{
 	char data_dir[SIZE_BIG +1];
 	char website[SIZE_BIG +1];
+	char editor[SIZE_BIG +1];
 	char data_file[SIZE_BIG +1];
 	char doc[SIZE_BIG +1];
 	char log[SIZE_BIG +1];

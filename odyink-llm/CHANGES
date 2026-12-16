@@ -1,0 +1,70 @@
+# Odyink CHANGES
+
+本文件记录从以下原始版本到当前版本的变更：
+
+- Odyink Server 0.6.1b
+- Odyink Client 0.5
+
+当前统一版本由根目录 `VERSION` 文件定义。
+
+## 架构与代码组织
+
+- 项目重组为 `gui/`、`libody/`、`tui/`、`third_party/` 等目录。
+- 新增共享 C 逻辑库 `libody/`，服务端与客户端的 GUI、TUI 共用文档库、查询、配置、网络、文档执行、日志和文件操作逻辑。
+- 共享接口显式传递 `Odyconf *` 配置对象；`libody.h` 增加 `extern "C"` 兼容 C++ 调用。
+- `libody/` 与 `tui/` 内非类型别名的驼峰标识符统一改为蛇型命名。
+- SDL3 与 Dear ImGui 放入 `third_party/` 随项目构建。
+
+## 图形界面
+
+- 新增 SDL3 + OpenGL3 + Dear ImGui docking 分支图形界面，生成 `OdyinkServerGUI` 与 `OdyinkClientGUI`。
+- 使用 ImGui 默认主题；首次启动建立默认停靠布局，支持手动调整布局和重置布局。
+- 停靠布局分别保存到 `.odyink_server_ui.ini` 和 `.odyink_client_ui.ini`。
+- 修复因缺少 ImGui 当前窗口上下文而导致弹窗无法绘制的问题，所有弹窗统一在隐藏的 modal host 窗口中绘制。
+- 服务端 GUI 支持文档列表、标题搜索、导入、重命名、删除、查看、编辑、执行文档、捕获并显示输出、安装/重装、查看日志、About 和重置布局。
+- 客户端 GUI 支持异步下载索引、文档列表、标题搜索、选中文档后台下载与阅读、执行文档、捕获并显示输出、刷新索引、修改网站、卸载、帮助、About 和重置布局。
+- 导入文档支持把文件拖到 Import 窗口的 `Source path` 输入框；主界面或其他位置不接受拖放，也不会自动打开 Import 窗口。仍不提供系统原生文件选择器。
+
+## TUI
+
+- 原有字符界面保留为可选构建，原有文档管理与阅读功能保留。
+- 界面和构建入口术语统一为 TUI：`make tui`；`make cui` 保留为兼容别名。
+- 退出菜单/提示由 `Exit` 改为 `Quit`，TUI 主菜单退出快捷键由 `E` 改为 `Q`。
+- 服务端和客户端 TUI 安装向导新增 Editor 页面；客户端安装步骤调整为 Data path -> Editor -> Website -> 确认安装。
+- GUI 与 TUI 的 About 页面均显示由 `VERSION` 提供的版本号。
+
+## 配置
+
+- `ody.conf` 新增 `editor=...` 配置项，用于服务端编辑文档的命令。
+- `editor` 支持包含命令行参数，文档路径会追加在命令之后。
+- 未指定 `editor` 时使用系统默认值：Linux 为 `gedit`，Windows 为 `notepad.exe`。
+- 保存配置时写入 `editor`；旧配置没有 `editor` 时仍可加载并使用默认值。
+- GUI 的安装/重装窗口和 TUI 安装向导均可指定 editor；留空时使用默认编辑器。
+- Reinstall 会带出当前配置的 editor。
+
+## 构建与版本
+
+- 新增顶层 `VERSION` 文件，服务端与客户端改为共用同一版本号。
+- 构建时从 `VERSION` 读取版本，并通过 `-DODYINK_VERSION` 传给 GUI 和 TUI 源文件。
+- 修改 `VERSION` 后，CMake 会自动重新配置 GUI，TUI 会重新编译依赖版本的对象。
+- 新增 CMake/Ninja GUI 构建；顶层 `make` 默认构建 GUI，`make tui` 构建可选 TUI。
+- SDL3 和 ImGui 从 `third_party/` 源码构建，不依赖系统 SDL3。
+- 可执行文件输出到 `build/server` 和 `build/client`，不再输出到源码目录。
+- 运行时数据仍创建在启动目录；服务端和客户端仍应在各自目录中启动。
+- 更新中英文 README，补充 GUI/TUI、构建、运行、配置、共享库及版本说明。
+
+## 修复与改进
+
+- 修复弹窗无法显示的问题。
+- 修复文件拖放会在主界面触发的问题，仅保留 Import 窗口 Source path 字段的支持。
+- 编辑器选择由硬编码改为配置驱动。
+- 修复版本号在源码中不一致的问题。
+- 统一 TUI 术语、退出命名和内部标识符风格。
+
+## 兼容性与已知限制
+
+- 旧的 `ody.conf` 仍可继续使用；缺少 `editor` 时自动使用系统默认编辑器。
+- TUI 旧目标 `make cui` 仍可作为 `make tui` 的别名使用。
+- GUI 当前界面文字为英文。
+- GUI 尚未进行跨平台验证，目前构建与运行验证环境为 Linux。
+- Linux 默认编辑器为 `gedit`，若系统未安装需要自行在 `ody.conf` 中配置。

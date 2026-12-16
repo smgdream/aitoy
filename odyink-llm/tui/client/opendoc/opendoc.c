@@ -5,9 +5,9 @@
 #include "lap.h"
 #include "opendoc.h"
 
-static int openText(const char *path, const char *type);
-static int openExec(const char *path, const char *type);
-static int docAct(void);
+static int open_text(const char *path, const char *type);
+static int open_exec(const char *path, const char *type);
+static int doc_act(void);
 
 enum OP_TAB{QUIT, PREV, THIS, NEXT};
 
@@ -37,10 +37,10 @@ void open_doc(Laparc *ptr)
 		}
 		path = ody_doc_path(oconf, lap_get_id(ptr), type);
 		if (kind == ODY_DOC_TEXT) {
-			op = openText(path, type);
+			op = open_text(path, type);
 		}
 		else {
-			op = openExec(path, type);
+			op = open_exec(path, type);
 		}
 		ody_cache_remove_document(oconf, lap_get_id(ptr), type);
 
@@ -62,32 +62,32 @@ void open_doc(Laparc *ptr)
 }
 
 
-static int openText(const char *path, const char *type)
+static int open_text(const char *path, const char *type)
 {
 	if (!strcmp(type, "txt")) {
-		viewText(path);
+		view_text(path);
 	}
 	else if (!strcmp(type, "md")) {
-		mdReader(path);
+		md_reader(path);
 	}
-	return docAct();
+	return doc_act();
 }
 
 
-static int openExec(const char *path, const char *type)
+static int open_exec(const char *path, const char *type)
 {
-	viewText(path);
+	view_text(path);
 	printf("Do you want to run this execable document? [Y/n]");
 	if (toupper(getchr()) == 'Y') {
 		clear();
 		ody_doc_exec(path, type);
 	}
 	clear();
-	return docAct();
+	return doc_act();
 }
 
 
-static int docAct(void)
+static int doc_act(void)
 {
 	while (1) {
 		printf("\n\n");

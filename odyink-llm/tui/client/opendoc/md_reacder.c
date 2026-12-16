@@ -1,6 +1,6 @@
-void viewText(const char *fpath);
+void view_text(const char *fpath);
 
-void mdReader(const char *fpath)
+void md_reader(const char *fpath)
 {
-	viewText(fpath);
+	view_text(fpath);
 }

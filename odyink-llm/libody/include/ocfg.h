@@ -35,6 +35,11 @@ Odyconf *ocfg_set_website(Odyconf *ptr, const char *website);
 /* 
  * 
  */
+Odyconf *ocfg_set_editor(Odyconf *ptr, const char *editor);
+
+/* 
+ * 
+ */
 int ocfg_save(const Odyconf *ptr, const char *cfg_file);
 
 /* 
@@ -57,6 +62,11 @@ const char *ocfg_data_dir(Odyconf *ptr);
  * 
  */
 const char *ocfg_website(Odyconf *ptr);
+
+/* 
+ * 
+ */
+const char *ocfg_editor(const Odyconf *ptr);
 
 /* 
  * 

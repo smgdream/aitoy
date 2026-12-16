@@ -4,10 +4,10 @@
 
 #define SIZE_BIG 1024
 
-void runCpp(const char *fpath)
+void run_cpp(const char *fpath)
 {
 	char tmpstr[SIZE_BIG];
-	sprintf(tmpstr, "g++ %s", fpath);
+	sprintf(tmpstr, "c++ %s", fpath);
 	system(tmpstr);
 	if (OSTYPE) {
 		system("a.exe");

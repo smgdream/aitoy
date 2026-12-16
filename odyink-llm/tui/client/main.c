@@ -1,7 +1,5 @@
 /*
  * odyink client: A Document reader
- * Author: smgdream
- * Version: 0.6.1b
  * Modify date: 2022-07-15 (UTC+8)
  */
 

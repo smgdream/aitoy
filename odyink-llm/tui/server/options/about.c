@@ -5,6 +5,7 @@ void about(void)
 {
 	clear();
 	printf("                About Odyink\n");
+	printf("              Version: %s\n", ODYINK_VERSION);
 	printf("\n");
 	printf("           Odyink make by smgdream\n");
 	printf("         Odyink debugged by smgdream\n");

@@ -4,7 +4,7 @@
 
 #define SIZE_BIG 1024
 
-void runSh(const char *fpath)
+void run_sh(const char *fpath)
 {
 	char tmpstr[SIZE_BIG];
 

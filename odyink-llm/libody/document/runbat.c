@@ -1,7 +1,7 @@
 #include <stdlib.h>
 #include "ostype.h"
 
-void runBat(const char *fpath)
+void run_bat(const char *fpath)
 {
 	if (OSTYPE != WINDOWS)
 		return;

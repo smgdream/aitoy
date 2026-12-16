@@ -50,12 +50,14 @@ public:
 
 	bool init();
 	void shutdown();
+	void handle_dropped_files(const std::vector<odygui::DroppedFile> &files);
 	void draw();
 
 private:
 	Odyconf *conf_ = NULL;
 	bool started_ = false;
 	char setup_path_[SIZE_BIG + 1] = "./odydata/";
+	char setup_editor_[SIZE_BIG + 1] = "";
 	char search_[TITLE_MAX_LEN + 1] = "";
 	bool has_selection_ = false;
 	uint32_t selected_id_ = 0;
@@ -68,6 +70,7 @@ private:
 	bool show_about_ = false;
 	bool show_reinstall_ = false;
 	bool show_run_output_ = false;
+	std::vector<odygui::DroppedFile> pending_drops_;
 	std::string dialog_status_;
 	std::string status_;
 	std::string run_output_;
@@ -97,7 +100,7 @@ private:
 	void validate_selection();
 	void select_document(uint32_t id);
 	void load_content();
-	bool install_server(const char *raw_path);
+	bool install_server(const char *raw_path, const char *raw_editor);
 };
 
 
@@ -166,7 +169,16 @@ void ServerGui::draw()
 	return;
 }
 
-bool ServerGui::install_server(const char *raw_path)
+void ServerGui::handle_dropped_files(const std::vector<odygui::DroppedFile> &files)
+{
+	if (!started_ || files.empty())
+		return;
+	pending_drops_.insert(pending_drops_.end()
+		, files.begin(), files.end());
+	return;
+}
+
+bool ServerGui::install_server(const char *raw_path, const char *raw_editor)
 {
 	char data_path[SIZE_BIG + 1];
 	Odyconf *tmp;
@@ -179,6 +191,10 @@ bool ServerGui::install_server(const char *raw_path)
 		status_ = "Data path is too long";
 		return false;
 	}
+	if (raw_editor != NULL && strlen(raw_editor) > SIZE_BIG) {
+		status_ = "Editor command is too long";
+		return false;
+	}
 	strcpy(data_path, path.c_str());
 
 	tmp = ocfg_create();
@@ -187,6 +203,7 @@ bool ServerGui::install_server(const char *raw_path)
 		return false;
 	}
 	ocfg_setup(tmp, data_path, NULL);
+	ocfg_set_editor(tmp, raw_editor);
 	if (ocfg_save(tmp, kConfigFile)) {
 		ocfg_free(tmp);
 		status_ = "Failed to write ody.conf";
@@ -213,6 +230,7 @@ bool ServerGui::install_server(const char *raw_path)
 	content_error_.clear();
 	content_loaded_ = false;
 	snprintf(setup_path_, sizeof setup_path_, "%s", data_path);
+	snprintf(setup_editor_, sizeof setup_editor_, "%s", ocfg_editor(conf_));
 	status_ = "Odyink library installed";
 	return true;
 }
@@ -233,13 +251,16 @@ void ServerGui::draw_setup()
 			"The default is ./odydata/.");
 		ImGui::Spacing();
 		ImGui::InputText("Data path", setup_path_, sizeof setup_path_);
+		ImGui::InputTextWithHint("Editor"
+			, OSTYPE ? "notepad.exe" : "gedit"
+			, setup_editor_, sizeof setup_editor_);
 		if (!status_.empty()) {
 			ImGui::Spacing();
 			ImGui::TextWrapped("%s", status_.c_str());
 		}
 		ImGui::Spacing();
 		if (ImGui::Button("Install"))
-			install_server(setup_path_);
+			install_server(setup_path_, setup_editor_);
 		ImGui::SameLine();
 		if (ImGui::Button("Quit"))
 			running = false;
@@ -251,12 +272,12 @@ void ServerGui::draw_setup()
 void ServerGui::draw_menu()
 {
 	if (ImGui::BeginMenu("File")) {
-		if (ImGui::MenuItem("Import..."))
+		if (ImGui::MenuItem("Import"))
 			open_import();
-		if (ImGui::MenuItem("Reinstall..."))
+		if (ImGui::MenuItem("Reinstall"))
 			open_reinstall();
 		ImGui::Separator();
-		if (ImGui::MenuItem("Exit"))
+		if (ImGui::MenuItem("Quit"))
 			running = false;
 		ImGui::EndMenu();
 	}
@@ -279,16 +300,16 @@ void ServerGui::draw_documents()
 	void *head = ocfg_headptr(conf_);
 
 	ImGui::Begin("Documents");
-	ImGui::InputTextWithHint("##search", "Search title..."
+	ImGui::InputTextWithHint("##search", "Search title"
 		, search_, sizeof search_);
-	if (ImGui::Button("Import..."))
+	if (ImGui::Button("Import"))
 		open_import();
 	ImGui::SameLine();
 	ImGui::BeginDisabled(!has_selection_);
-	if (ImGui::Button("Rename..."))
+	if (ImGui::Button("Rename"))
 		open_rename();
 	ImGui::SameLine();
-	if (ImGui::Button("Delete..."))
+	if (ImGui::Button("Delete"))
 		open_delete();
 	ImGui::EndDisabled();
 	ImGui::Separator();
@@ -410,7 +431,8 @@ void ServerGui::draw_document()
 		load_content();
 	ImGui::SameLine();
 	if (ImGui::Button("Edit")) {
-		int rc = ody_doc_edit(ody_doc_path(conf_, selected_id_, type));
+		int rc = ody_doc_edit(conf_
+			, ody_doc_path(conf_, selected_id_, type));
 		status_ = rc == 0 ? "Editor returned" : "Editor failed";
 		load_content();
 	}
@@ -478,6 +500,7 @@ void ServerGui::draw_log()
 
 void ServerGui::open_import()
 {
+	pending_drops_.clear();
 	import_path_[0] = '\0';
 	import_title_[0] = '\0';
 	dialog_status_.clear();
@@ -509,6 +532,9 @@ void ServerGui::open_reinstall()
 	if (conf_ != NULL && ocfg_data_dir(conf_)[0] != '\0')
 		snprintf(setup_path_, sizeof setup_path_, "%s"
 			, ocfg_data_dir(conf_));
+	if (conf_ != NULL)
+		snprintf(setup_editor_, sizeof setup_editor_, "%s"
+			, ocfg_editor(conf_));
 	dialog_status_.clear();
 	show_reinstall_ = true;
 	return;
@@ -516,12 +542,27 @@ void ServerGui::open_reinstall()
 
 void ServerGui::draw_modals()
 {
+	ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration
+		| ImGuiWindowFlags_NoMove
+		| ImGuiWindowFlags_NoResize
+		| ImGuiWindowFlags_NoSavedSettings
+		| ImGuiWindowFlags_NoDocking
+		| ImGuiWindowFlags_NoBackground
+		| ImGuiWindowFlags_NoInputs
+		| ImGuiWindowFlags_NoNav
+		| ImGuiWindowFlags_NoFocusOnAppearing
+		| ImGuiWindowFlags_NoBringToFrontOnFocus;
+
+	ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
+	ImGui::SetNextWindowSize(ImVec2(1.0f, 1.0f));
+	ImGui::Begin("##OdyinkServerModalHost", NULL, flags);
 	draw_import_modal();
 	draw_rename_modal();
 	draw_delete_modal();
 	draw_reinstall_modal();
 	draw_about_modal();
 	draw_run_output_modal();
+	ImGui::End();
 	return;
 }
 
@@ -535,9 +576,32 @@ void ServerGui::draw_import_modal()
 	}
 	ImGui::SetNextWindowSize(ImVec2(560.0f, 0.0f), ImGuiCond_Appearing);
 	if (!ImGui::BeginPopupModal("Import Document", NULL
-		, ImGuiWindowFlags_AlwaysAutoResize))
+		, ImGuiWindowFlags_AlwaysAutoResize)) {
+		pending_drops_.clear();
 		return;
+	}
+	ImGui::TextWrapped("Drag a file onto the Source path field to fill it.");
 	ImGui::InputText("Source path", import_path_, sizeof import_path_);
+	{
+		ImVec2 min = ImGui::GetItemRectMin();
+		ImVec2 max = ImGui::GetItemRectMax();
+
+		for (const auto &drop : pending_drops_) {
+			if (drop.x < min.x || drop.x > max.x
+			 || drop.y < min.y || drop.y > max.y)
+				continue;
+			if (drop.path.size() > SIZE_BIG) {
+				dialog_status_ = "Dropped path is too long";
+			}
+			else {
+				snprintf(import_path_, sizeof import_path_, "%s"
+					, drop.path.c_str());
+				dialog_status_.clear();
+			}
+			break;
+		}
+		pending_drops_.clear();
+	}
 	ImGui::InputText("Title", import_title_, sizeof import_title_);
 	if (!dialog_status_.empty())
 		ImGui::TextWrapped("%s", dialog_status_.c_str());
@@ -661,10 +725,13 @@ void ServerGui::draw_reinstall_modal()
 	ImGui::TextWrapped("Reinstall resets the index and creates the sample "
 		"document. Existing document files are not removed.");
 	ImGui::InputText("Data path", setup_path_, sizeof setup_path_);
+	ImGui::InputTextWithHint("Editor"
+		, OSTYPE ? "notepad.exe" : "gedit"
+		, setup_editor_, sizeof setup_editor_);
 	if (!dialog_status_.empty())
 		ImGui::TextWrapped("%s", dialog_status_.c_str());
 	if (ImGui::Button("Reinstall")) {
-		if (install_server(setup_path_)) {
+		if (install_server(setup_path_, setup_editor_)) {
 			status_ = "Odyink library reinstalled";
 			ImGui::CloseCurrentPopup();
 		}
@@ -688,7 +755,7 @@ void ServerGui::draw_about_modal()
 	if (!ImGui::BeginPopupModal("About Odyink Server", NULL
 		, ImGuiWindowFlags_AlwaysAutoResize))
 		return;
-	ImGui::TextUnformatted("Odyink Server 0.6.1b");
+	ImGui::Text("Odyink Server %s", ODYINK_VERSION);
 	ImGui::TextUnformatted("A document manager");
 	ImGui::TextUnformatted("Author: smgdream");
 	ImGui::Separator();
@@ -737,6 +804,7 @@ int main(int argc, char **argv)
 	}
 
 	while (app.running && shell.begin_frame()) {
+		app.handle_dropped_files(shell.take_dropped_files());
 		app.draw();
 		shell.end_frame();
 	}

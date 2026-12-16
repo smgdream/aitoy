@@ -1,15 +1,16 @@
 #ifndef INSTALL_INFO_TYPE_H
 #define INSTALL_INFO_TYPE_H
 
-struct installPath {
+struct install_path {
 	char data_dir[SIZE_BIG + 1];
 	char index[SIZE_BIG +1];
 	char doc[SIZE_BIG +1];
 	char log[SIZE_BIG +1];
 };
 
-struct installInfo {
-	struct installPath path;
+struct install_info {
+	struct install_path path;
+	char editor[SIZE_BIG + 1];
 };
 
 #endif

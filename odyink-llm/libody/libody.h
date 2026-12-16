@@ -17,6 +17,10 @@ extern "C" {
 #define UTC 0
 #define printerr(...) fprintf(stderr, __VA_ARGS__)
 
+#ifndef ODYINK_VERSION
+#define ODYINK_VERSION "unknown"
+#endif
+
 // Document store
 int ody_store_init(Odyconf *conf);
 int ody_store_seed_sample(Odyconf *conf);
@@ -50,7 +54,7 @@ typedef enum {
 OdyDocKind ody_doc_kind(const char *type);
 const char *ody_doc_path(Odyconf *conf, uint32_t id, const char *type);
 int ody_doc_exec(const char *fpath, const char *type);
-int ody_doc_edit(const char *fpath);
+int ody_doc_edit(Odyconf *conf, const char *fpath);
 Laparc *ody_doc_next(void *headptr, Laparc *ptr);
 Laparc *ody_doc_prev(void *headptr, Laparc *ptr);
 

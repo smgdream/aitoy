@@ -61,6 +61,7 @@ private:
 	bool uninstalled_ = false;
 	char setup_path_[SIZE_BIG + 1] = "./odydata/";
 	char setup_website_[SIZE_BIG + 1] = "https://ody.ink/odydata";
+	char setup_editor_[SIZE_BIG + 1] = "";
 	char search_[TITLE_MAX_LEN + 1] = "";
 
 	bool has_selection_ = false;
@@ -110,7 +111,8 @@ private:
 	void validate_selection();
 	void select_document(uint32_t id);
 	void load_content();
-	bool install_client(const char *raw_path, const char *raw_website);
+	bool install_client(const char *raw_path, const char *raw_website
+		, const char *raw_editor);
 	void open_change_website();
 	bool busy() const { return index_fetching_ || doc_fetching_; }
 };
@@ -164,7 +166,8 @@ void ClientGui::shutdown()
 	return;
 }
 
-bool ClientGui::install_client(const char *raw_path, const char *raw_website)
+bool ClientGui::install_client(const char *raw_path, const char *raw_website
+	, const char *raw_editor)
 {
 	std::string data_path = normalize_input(raw_path);
 	std::string website = normalize_input(raw_website);
@@ -179,6 +182,10 @@ bool ClientGui::install_client(const char *raw_path, const char *raw_website)
 		status_ = "Path or website is too long";
 		return false;
 	}
+	if (raw_editor != NULL && strlen(raw_editor) > SIZE_BIG) {
+		status_ = "Editor command is too long";
+		return false;
+	}
 
 	tmp = ocfg_create();
 	if (tmp == NULL) {
@@ -186,6 +193,7 @@ bool ClientGui::install_client(const char *raw_path, const char *raw_website)
 		return false;
 	}
 	ocfg_setup(tmp, data_path.c_str(), website.c_str());
+	ocfg_set_editor(tmp, raw_editor);
 	if (ocfg_save(tmp, kConfigFile)) {
 		ocfg_free(tmp);
 		status_ = "Failed to write ody.conf";
@@ -205,6 +213,7 @@ bool ClientGui::install_client(const char *raw_path, const char *raw_website)
 		need_layout = true;
 	snprintf(setup_path_, sizeof setup_path_, "%s", data_path.c_str());
 	snprintf(setup_website_, sizeof setup_website_, "%s", website.c_str());
+	snprintf(setup_editor_, sizeof setup_editor_, "%s", ocfg_editor(conf_));
 	status_ = "Odyink Client installed";
 	start_index_fetch();
 	return true;
@@ -251,13 +260,16 @@ void ClientGui::draw_setup()
 		ImGui::Spacing();
 		ImGui::InputText("Data path", setup_path_, sizeof setup_path_);
 		ImGui::InputText("Website", setup_website_, sizeof setup_website_);
+		ImGui::InputTextWithHint("Editor"
+			, OSTYPE ? "notepad.exe" : "gedit"
+			, setup_editor_, sizeof setup_editor_);
 		if (!status_.empty()) {
 			ImGui::Spacing();
 			ImGui::TextWrapped("%s", status_.c_str());
 		}
 		ImGui::Spacing();
 		if (ImGui::Button("Install"))
-			install_client(setup_path_, setup_website_);
+			install_client(setup_path_, setup_website_, setup_editor_);
 		ImGui::SameLine();
 		if (ImGui::Button("Quit"))
 			running = false;
@@ -276,15 +288,15 @@ void ClientGui::draw_menu()
 			start_index_fetch();
 		ImGui::EndDisabled();
 		ImGui::Separator();
-		if (ImGui::MenuItem("Exit"))
+		if (ImGui::MenuItem("Quit"))
 			running = false;
 		ImGui::EndMenu();
 	}
 	if (ImGui::BeginMenu("Website")) {
 		ImGui::BeginDisabled(is_busy);
-		if (ImGui::MenuItem("Change Website..."))
+		if (ImGui::MenuItem("Change Website"))
 			open_change_website();
-		if (ImGui::MenuItem("Uninstall...")) {
+		if (ImGui::MenuItem("Uninstall")) {
 			dialog_status_.clear();
 			show_uninstall_ = true;
 		}
@@ -313,7 +325,7 @@ void ClientGui::draw_documents()
 	bool is_busy = busy();
 
 	ImGui::Begin("Documents");
-	ImGui::InputTextWithHint("##search", "Search title..."
+	ImGui::InputTextWithHint("##search", "Search title"
 		, search_, sizeof search_);
 	ImGui::SameLine();
 	ImGui::BeginDisabled(is_busy);
@@ -329,7 +341,7 @@ void ClientGui::draw_documents()
 			ody_doc_visit_all(head, collect_doc, &docs);
 	}
 	if (index_fetching_)
-		ImGui::TextDisabled("Fetching index...");
+		ImGui::TextDisabled("Fetching index");
 	else
 		ImGui::TextDisabled("%u document(s)", (unsigned int)docs.size());
 
@@ -402,7 +414,7 @@ void ClientGui::start_index_fetch()
 		return;
 	}
 	index_fetching_ = true;
-	status_ = "Fetching index...";
+	status_ = "Fetching index";
 	index_future_ = std::async(std::launch::async
 		, [conf, site]() {
 			return ody_fetch_index(conf, site.c_str());
@@ -426,7 +438,7 @@ void ClientGui::start_doc_fetch(uint32_t id, const char *type)
 	doc_fetching_ = true;
 	doc_fetch_id_ = id;
 	doc_fetch_type_ = type_str;
-	status_ = "Fetching document...";
+	status_ = "Fetching document";
 	doc_future_ = std::async(std::launch::async
 		, [conf, site, id, type_str]() {
 			return ody_fetch_document(conf, site.c_str(), id
@@ -557,7 +569,7 @@ void ClientGui::draw_document()
 	ImGui::TextUnformatted(lap_get_title(doc));
 	ImGui::TextDisabled("ID %u   Type %s", selected_id_, type);
 	if (doc_fetching_) {
-		ImGui::TextDisabled("Fetching document...");
+		ImGui::TextDisabled("Fetching document");
 		ImGui::End();
 		return;
 	}
@@ -621,10 +633,10 @@ void ClientGui::draw_site()
 	if (ImGui::Button("Refresh"))
 		start_index_fetch();
 	ImGui::SameLine();
-	if (ImGui::Button("Change Website..."))
+	if (ImGui::Button("Change Website"))
 		open_change_website();
 	ImGui::SameLine();
-	if (ImGui::Button("Uninstall...")) {
+	if (ImGui::Button("Uninstall")) {
 		dialog_status_.clear();
 		show_uninstall_ = true;
 	}
@@ -646,11 +658,26 @@ void ClientGui::open_change_website()
 
 void ClientGui::draw_modals()
 {
+	ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration
+		| ImGuiWindowFlags_NoMove
+		| ImGuiWindowFlags_NoResize
+		| ImGuiWindowFlags_NoSavedSettings
+		| ImGuiWindowFlags_NoDocking
+		| ImGuiWindowFlags_NoBackground
+		| ImGuiWindowFlags_NoInputs
+		| ImGuiWindowFlags_NoNav
+		| ImGuiWindowFlags_NoFocusOnAppearing
+		| ImGuiWindowFlags_NoBringToFrontOnFocus;
+
+	ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
+	ImGui::SetNextWindowSize(ImVec2(1.0f, 1.0f));
+	ImGui::Begin("##OdyinkClientModalHost", NULL, flags);
 	draw_change_website_modal();
 	draw_uninstall_modal();
 	draw_help_modal();
 	draw_about_modal();
 	draw_run_output_modal();
+	ImGui::End();
 	return;
 }
 
@@ -745,7 +772,7 @@ void ClientGui::draw_about_modal()
 	if (!ImGui::BeginPopupModal("About Odyink Client", NULL
 		, ImGuiWindowFlags_AlwaysAutoResize))
 		return;
-	ImGui::TextUnformatted("Odyink Client 0.6.1b");
+	ImGui::Text("Odyink Client %s", ODYINK_VERSION);
 	ImGui::TextUnformatted("A document reader");
 	ImGui::TextUnformatted("Author: smgdream");
 	ImGui::Separator();
@@ -794,6 +821,7 @@ int main(int argc, char **argv)
 	}
 
 	while (app.running && shell.begin_frame()) {
+		(void)shell.take_dropped_files();
 		app.draw();
 		shell.end_frame();
 	}

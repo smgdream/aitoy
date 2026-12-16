@@ -3,7 +3,7 @@
 #include "dcl.h"
 
 
-void viewText(const char *fpath)
+void view_text(const char *fpath)
 {
 	char command[64];
 	if (OSTYPE)

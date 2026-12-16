@@ -7,15 +7,13 @@ Odyink is a document-library manager and reader composed of two standalone progr
 - **Odyink Server**: manages a local document library, including importing, renaming, deleting, searching, and browsing documents.
 - **Odyink Client**: downloads the index from a configured website and downloads documents on demand for reading.
 
-Current version: `0.6.2b`.
-
 Author: smgdream and LLM
 LLM: DeepSeek flash v4.1 1214
 
 The project provides two user interfaces:
 
 - **ImGui GUI (default)**: SDL3 + OpenGL3 + Dear ImGui docking branch.
-- **Legacy character interface (CUI, optional)**: kept in each application directory and built with `make cui`.
+- **Legacy TUI (optional)**: kept in each application directory and built with `make tui`.
 
 ## Interface
 
@@ -25,6 +23,7 @@ The graphical interface uses the default theme of the ImGui docking branch. It b
 
 - Document list and title search
 - Import, rename, and delete documents
+- Drag a file onto the Source path field in the Import window to fill it
 - View document contents
 - Edit documents
 - Run executable documents and show their output in a modal window
@@ -48,7 +47,8 @@ The graphical interface uses the default theme of the ImGui docking branch. It b
 ```text
 .
 ├── CMakeLists.txt          # GUI build entry point
-├── Makefile                # Optional convenience targets for GUI and CUI
+├── Makefile                # Optional convenience targets for GUI and TUI
+├── VERSION                 # Application version read at build time
 ├── gui/
 │   ├── common.h            # SDL3/ImGui shell, dockspace, output capture
 │   ├── common.cpp
@@ -61,13 +61,13 @@ The graphical interface uses the default theme of the ImGui docking branch. It b
 ├── tui/
 │   ├── server/
 │   │   ├── Makefile
-│   │   ├── command/            # Legacy CUI
+│   │   ├── command/            # Legacy TUI
 │   │   ├── fileop/
 │   │   ├── opendoc/
 │   │   └── options/
 │   └── client/
 │       ├── Makefile
-│       ├── command/            # Legacy CUI
+│       ├── command/            # Legacy TUI
 │       ├── fileop/
 │       ├── opendoc/
 │       └── options/
@@ -87,6 +87,8 @@ The top-level `libody/` directory is shared by both applications.
 - `wget` for client downloads
 
 SDL3 and ImGui are built from the sources in `third_party/`; a system SDL3 installation is not required.
+
+The application version is read from the top-level [`VERSION`](VERSION) file and passed to the TUI and GUI sources as the compile-time `ODYINK_VERSION` macro.
 
 ### Default Build: GUI
 
@@ -117,20 +119,20 @@ In an application directory, the default `make` target builds that application's
 
 CMake intermediate files are placed in the top-level `build/` directory.
 
-### Optional Build: Legacy CUI
+### Optional Build: Legacy TUI
 
 ```bash
-cd tui/server && make cui   # builds OdyinkServer
-cd tui/client && make cui   # builds OdyinkClient
+cd tui/server && make tui   # builds OdyinkServer
+cd tui/client && make tui   # builds OdyinkClient
 ```
 
-Or build both CUIs from the repository root:
+Or build both TUIs from the repository root:
 
 ```bash
-make cui
+make tui
 ```
 
-The CUI executables are also written into `build/server` and `build/client`:
+The TUI executables are also written into `build/server` and `build/client`:
 
 - `build/server/OdyinkServer`
 - `build/client/OdyinkClient`
@@ -172,6 +174,7 @@ The configuration file is `ody.conf` in the launch directory.
 
 ```ini
 datapath=./odydata/
+editor=gedit
 ```
 
 ### Client
@@ -179,7 +182,12 @@ datapath=./odydata/
 ```ini
 datapath=./odydata/
 website=https://ody.ink/odydata
+editor=gedit
 ```
+
+`editor` is the command used by the server's Edit action. The document path is appended to it. If omitted, it defaults to `gedit` on Linux and `notepad.exe` on Windows. The value may include command-line arguments.
+
+The GUI setup/reinstall windows and the TUI installer provide an Editor field or page. Leaving it empty uses the system default.
 
 The data directory layout is:
 
@@ -209,7 +217,7 @@ http://127.0.0.1:8000
 
 ## The libody Logic Layer
 
-The top-level `libody/` directory contains the shared business logic. Both the server and client, through their GUI and CUI frontends, call the same API:
+The top-level `libody/` directory contains the shared business logic. Both the server and client, through their GUI and TUI frontends, call the same API:
 
 | Module | Purpose |
 | --- | --- |
@@ -222,13 +230,13 @@ The top-level `libody/` directory contains the shared business logic. Both the s
 | `process/` | Path handling, string utilities, time, and other helpers |
 | `fileop/` | File I/O and logging |
 
-The CUI Makefiles link `../../libody/libody.a`; the GUI CMake build compiles the same sources once into a shared static target. The GUI calls these C APIs from C++. The shared `libody.h` includes `extern "C"` guards.
+The TUI Makefiles link `../../libody/libody.a`; the GUI CMake build compiles the same sources once into a shared static target. The GUI calls these C APIs from C++. The shared `libody.h` includes `extern "C"` guards.
 
 ## Notes
 
 - The current GUI labels are in English.
-- Document import currently uses a source-path text field rather than a native file picker.
-- Editing documents still delegates to libody's external-editor logic (`gedit` on Linux, `notepad.exe` on Windows).
+- Document import uses a source-path text field. Files can be dragged onto the Source path field in the Import dialog to fill it; drops elsewhere are ignored, and no native file picker is used.
+- Editing documents uses the command configured by `editor` in `ody.conf` (default: `gedit` on Linux, `notepad.exe` on Windows).
 - Document execution uses libody's existing compile/run logic. The GUI captures stdout/stderr and shows it in a modal window.
 - Client network requests run on background threads, so the interface does not block while downloading.
 - The current build and runtime verification environment is Linux. SDL3/ImGui are cross-platform, but other platforms have not yet been verified.

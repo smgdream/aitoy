@@ -3,9 +3,9 @@
 
 #define SIZE_BIG 1024
 
-void runPy(const char *fpath)
+void run_py(const char *fpath)
 {
 	char tmpstr[SIZE_BIG];
-	sprintf(tmpstr, "python %s", fpath);
+	sprintf(tmpstr, "python3 %s", fpath);
 	system(tmpstr);
 }

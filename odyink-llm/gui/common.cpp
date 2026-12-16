@@ -30,6 +30,7 @@ bool Shell::init(const char *title, const char *ini_file, int width, int height)
 {
 	ini_file_ = ini_file;
 	ini_existed_ = std::filesystem::exists(ini_file_);
+	dropped_files_.clear();
 
 	SDL_SetMainReady();
 	if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -113,6 +114,7 @@ void Shell::shutdown(void)
 		sdl_ready_ = false;
 	}
 	gl_context_ = NULL;
+	dropped_files_.clear();
 	quit_ = false;
 	return;
 }
@@ -129,6 +131,12 @@ bool Shell::begin_frame(void)
 		 && window_ != NULL
 		 && event.window.windowID == SDL_GetWindowID(window_))
 			quit_ = true;
+		if (event.type == SDL_EVENT_DROP_FILE
+		 && event.drop.data != NULL
+		 && window_ != NULL
+		 && event.drop.windowID == SDL_GetWindowID(window_))
+			dropped_files_.push_back({event.drop.data
+				, event.drop.x, event.drop.y});
 	}
 	if (quit_)
 		return false;
@@ -137,6 +145,13 @@ bool Shell::begin_frame(void)
 	ImGui_ImplSDL3_NewFrame();
 	ImGui::NewFrame();
 	return true;
+}
+
+std::vector<DroppedFile> Shell::take_dropped_files(void)
+{
+	std::vector<DroppedFile> files;
+	files.swap(dropped_files_);
+	return files;
 }
 
 void Shell::end_frame(void)

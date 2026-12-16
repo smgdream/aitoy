@@ -1,4 +1,5 @@
 #include "ocfg_type.h"
+#include "ostype.h"
 
 /* 
  * 
@@ -22,6 +23,13 @@ const char *ocfg_data_dir(Odyconf *ptr)
 const char *ocfg_website(Odyconf *ptr)
 {
 	return ptr->path.website;
+}
+
+const char *ocfg_editor(const Odyconf *ptr)
+{
+	if (ptr->path.editor[0] == '\0')
+		return OSTYPE ? "notepad.exe" : "gedit";
+	return ptr->path.editor;
 }
 
 /* 

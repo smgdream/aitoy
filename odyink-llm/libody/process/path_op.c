@@ -14,25 +14,25 @@
 
 char *to_winpath(const char *fpath)
 {
-	static char tmpePath[SIZE_BIG];
-	strcpy(tmpePath, fpath);
+	static char tmpe_path[SIZE_BIG];
+	strcpy(tmpe_path, fpath);
 
-	for (int i = 0; tmpePath[i] != '\0'; ++i) {
-		if (tmpePath[i] == '/')
-			tmpePath[i] = '\\';
+	for (int i = 0; tmpe_path[i] != '\0'; ++i) {
+		if (tmpe_path[i] == '/')
+			tmpe_path[i] = '\\';
 	}
-	return tmpePath;
+	return tmpe_path;
 }
 
 
 char *to_unixpath(const char *fpath)
 {
-	static char tmpePath[SIZE_BIG];
-	strcpy(tmpePath,fpath);
+	static char tmpe_path[SIZE_BIG];
+	strcpy(tmpe_path,fpath);
 
-	for (int i = 0; tmpePath[i] != '\0'; ++i) {
-		if (tmpePath[i] == '\\')
-			tmpePath[i] = '/';
+	for (int i = 0; tmpe_path[i] != '\0'; ++i) {
+		if (tmpe_path[i] == '\\')
+			tmpe_path[i] = '/';
 	}
-	return tmpePath;
+	return tmpe_path;
 }

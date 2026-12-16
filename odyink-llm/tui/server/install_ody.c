@@ -8,17 +8,19 @@
 #include "install_info_type.h"
 
 
-enum steps{START, SET_DATA_PATH, READY_TO_INSTALL, INSTALL, FINISH, END};
+enum steps{START, SET_DATA_PATH, SET_EDITOR, READY_TO_INSTALL, INSTALL
+	, FINISH, END};
 
 static unsigned int step(unsigned int st);
 static int start(void);
 static int set_data_path(void);
+static int set_editor(void);
 static int ready_to_install(void);
 static int install(void);
 static int finish(void);
 static int set_info_path(char *s);
 
-struct installInfo info;
+struct install_info info;
 
 
 void install_ody(void)
@@ -40,6 +42,9 @@ static unsigned int step(unsigned int st)
 		break;
 	case SET_DATA_PATH:
 		st += set_data_path();
+		break;
+	case SET_EDITOR:
+		st += set_editor();
 		break;
 	case READY_TO_INSTALL:
 		st += ready_to_install();
@@ -94,6 +99,34 @@ static int set_data_path(void)
 	return 1;
 }
 
+static int set_editor(void)
+{
+	char tmpstr[SIZE_BIG + 1];
+	const char *default_editor = OSTYPE ? "notepad.exe" : "gedit";
+
+	clear();
+	printf("%s AS default editor\n\n", default_editor);
+
+	printf("Enter to use default\n");
+	printf("[Q]uit      [B]ack\n\n");
+
+	printf("Editor: ");
+
+	getstr(tmpstr, SIZE_BIG + 1);
+	if (!strcmp(tmpstr, "q") || !strcmp(tmpstr, "Q")) {
+		clear();
+		exit(0);
+	}
+	else if (!strcmp(tmpstr, "b") || !strcmp(tmpstr, "B")) {
+		return -1;
+	}
+	if (*tmpstr == '\0')
+		strcpy(info.editor, default_editor);
+	else
+		strcpy(info.editor, tmpstr);
+	return 1;
+}
+
 static int ready_to_install(void)
 {
 	clear();
@@ -117,6 +150,7 @@ static int install(void)
 	Odyconf *conf = ocfg_create();
 
 	ocfg_setup(conf, info.path.data_dir, NULL);
+	ocfg_set_editor(conf, info.editor);
 	if (ocfg_save(conf, CONFIG_PATH"/ody.conf")) {
 		ocfg_free(conf);
 		return 1;

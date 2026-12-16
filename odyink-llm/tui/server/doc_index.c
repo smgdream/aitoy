@@ -51,7 +51,7 @@ void doc_index(void)
 		
 		printf("[N]ext               [P]rev\n");
 		printf("[I]mport   [R]ename  [D]elte\n");
-		printf("[O]ptions  [S]earch  [E]xit\n");
+		printf("[O]ptions  [S]earch  [Q]uit\n");
 		printf("\n");
 		printf("ID:");
 
@@ -96,7 +96,7 @@ void doc_index(void)
 			getstr(keyword, TITLE_MAX_LEN);
 			find_flag = 1;
 			break;
-		case 'E':
+		case 'Q':
 			return;
 			break;
 		case 'B':

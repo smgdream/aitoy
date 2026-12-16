@@ -7,15 +7,13 @@ Odyink 是一个文档库管理与阅读工具，由两个独立程序组成：
 - **Odyink Server**：管理本地文档库，支持导入、改名、删除、搜索和浏览文档。
 - **Odyink Client**：从配置的网站下载索引，按需下载并阅读文档。
 
-当前版本：`0.6.2b`。
-
 Author: smgdream and LLM
 LLM: DeepSeek flash v4.1 1214
 
 项目提供两种界面：
 
 - **ImGui 图形界面（默认）**：SDL3 + OpenGL3 + Dear ImGui docking 分支。
-- **原字符界面 CUI（可选）**：保留在应用目录中，可通过 `make cui` 构建。
+- **旧 TUI（可选）**：保留在应用目录中，可通过 `make tui` 构建。
 
 ## 界面
 
@@ -25,6 +23,7 @@ LLM: DeepSeek flash v4.1 1214
 
 - 文档列表、标题搜索
 - 导入、改名、删除文档
+- 将文件拖到 Import 窗口的 Source path 输入框中自动填写路径
 - 查看文档内容
 - 编辑文档
 - 运行可执行文档，输出显示在弹窗中
@@ -48,7 +47,8 @@ LLM: DeepSeek flash v4.1 1214
 ```text
 .
 ├── CMakeLists.txt          # GUI 构建入口
-├── Makefile                # 可选：统一构建 GUI 或 CUI
+├── Makefile                # 可选：统一构建 GUI 或 TUI
+├── VERSION                 # 构建时读取的应用版本
 ├── gui/
 │   ├── common.h            # SDL3/ImGui 窗口、Dockspace、输出捕获
 │   ├── common.cpp
@@ -61,13 +61,13 @@ LLM: DeepSeek flash v4.1 1214
 ├── tui/
 │   ├── server/
 │   │   ├── Makefile
-│   │   ├── command/            # 旧 CUI
+│   │   ├── command/            # 旧 TUI
 │   │   ├── fileop/
 │   │   ├── opendoc/
 │   │   └── options/
 │   └── client/
 │       ├── Makefile
-│       ├── command/            # 旧 CUI
+│       ├── command/            # 旧 TUI
 │       ├── fileop/
 │       ├── opendoc/
 │       └── options/
@@ -87,6 +87,8 @@ LLM: DeepSeek flash v4.1 1214
 - 客户端下载依赖系统中的 `wget`
 
 SDL3 和 ImGui 从 `third_party/` 中的源码构建，不要求系统预先安装 SDL3。
+
+应用版本在编译时从顶层的 [`VERSION`](VERSION) 文件读取，并以编译宏 `ODYINK_VERSION` 传给 TUI 和 GUI 源文件。
 
 ### 默认构建：GUI
 
@@ -117,20 +119,20 @@ make
 
 CMake 的中间文件位于顶层 `build/` 目录。
 
-### 可选构建：旧 CUI
+### 可选构建：旧 TUI
 
 ```bash
-cd tui/server && make cui   # 生成 OdyinkServer
-cd tui/client && make cui   # 生成 OdyinkClient
+cd tui/server && make tui   # 生成 OdyinkServer
+cd tui/client && make tui   # 生成 OdyinkClient
 ```
 
-或在项目根目录一次构建两端 CUI：
+或在项目根目录一次构建两端 TUI：
 
 ```bash
-make cui
+make tui
 ```
 
-CUI 构建产物同样放入 `build/server` 和 `build/client`：
+TUI 构建产物同样放入 `build/server` 和 `build/client`：
 
 - `build/server/OdyinkServer`
 - `build/client/OdyinkClient`
@@ -172,6 +174,7 @@ cd tui/client
 
 ```ini
 datapath=./odydata/
+editor=gedit
 ```
 
 ### 客户端
@@ -179,7 +182,12 @@ datapath=./odydata/
 ```ini
 datapath=./odydata/
 website=https://ody.ink/odydata
+editor=gedit
 ```
+
+`editor` 是服务端编辑文档时使用的命令，文档路径会追加在命令之后。未配置时 Linux 默认使用 `gedit`，Windows 默认使用 `notepad.exe`。该值可以包含命令行参数。
+
+GUI 的安装/重装窗口和 TUI 安装向导都提供 Editor 输入框或页面；留空即使用系统默认编辑器。
 
 数据目录结构：
 
@@ -209,7 +217,7 @@ http://127.0.0.1:8000
 
 ## 逻辑层 libody
 
-根目录的 `libody/` 集中存放业务逻辑，服务端和客户端的 GUI、CUI 都调用同一套接口：
+根目录的 `libody/` 集中存放业务逻辑，服务端和客户端的 GUI、TUI 都调用同一套接口：
 
 | 模块 | 内容 |
 | --- | --- |
@@ -222,13 +230,13 @@ http://127.0.0.1:8000
 | `process/` | 路径处理、字符串、时间等工具 |
 | `fileop/` | 文件读写和日志 |
 
-CUI 的 Makefile 链接 `../../libody/libody.a`；GUI 的 CMake 构建把同一份源码编译为一个共享静态库。GUI 通过 C++ 调用这些 C 接口，共享的 `libody.h` 已加入 `extern "C"` 兼容。
+TUI 的 Makefile 链接 `../../libody/libody.a`；GUI 的 CMake 构建把同一份源码编译为一个共享静态库。GUI 通过 C++ 调用这些 C 接口，共享的 `libody.h` 已加入 `extern "C"` 兼容。
 
 ## 说明
 
 - 当前图形界面标签使用英文。
-- 导入文档目前通过输入源文件路径完成，没有接入系统原生文件选择器。
-- 编辑文档仍调用 libody 中的外部编辑器逻辑（Linux 下为 `gedit`，Windows 下为 `notepad.exe`）。
+- 导入文档使用源文件路径输入框；可将文件拖到 Import 窗口的 Source path 输入框中自动填写路径，拖到其他位置不会生效，也没有接入系统原生文件选择器。
+- 编辑文档使用 `ody.conf` 中 `editor` 配置的命令（默认 Linux 为 `gedit`，Windows 为 `notepad.exe`）。
 - 运行文档使用 libody 现有的编译/执行逻辑，GUI 会捕获并显示 stdout/stderr。
 - 客户端网络请求由后台线程执行，界面不会在下载期间阻塞。
 - 当前构建和运行验证环境为 Linux；SDL3/ImGui 本身支持其他平台，但尚未做跨平台验证。
