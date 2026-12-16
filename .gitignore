@@ -1,0 +1,7 @@
+.*/**
+test/**
+tmp/**
+odyink-llm/build/**
+odyink-llm/tmp/**
+odyink-llm/test/**
+
