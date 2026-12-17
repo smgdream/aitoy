@@ -90,15 +90,23 @@ SDL3 and ImGui are built from the sources in `third_party/`; a system SDL3 insta
 
 The application version is read from the top-level [`VERSION`](VERSION) file and passed to the TUI and GUI sources as the compile-time `ODYINK_VERSION` macro.
 
-### Default Build: GUI
+### Top-Level Build Targets
 
-Build both GUIs from the repository root:
+The top-level Makefile provides these targets:
+
+- `make` or `make gui`: build both GUI applications (default)
+- `make tui`: build both legacy TUI applications
+- `make clean`: remove all build outputs
+
+Use `make help` to list them. The default target builds the GUI only; the TUI is built separately with `make tui`.
+
+### GUI Build
+
+Build both GUI applications:
 
 ```bash
 make
 ```
-
-Use `make help` to list the available top-level targets.
 
 Or build one application at a time:
 
@@ -119,16 +127,23 @@ In an application directory, the default `make` target builds that application's
 
 CMake intermediate files are placed in the top-level `build/` directory.
 
-### Optional Build: Legacy TUI
+### TUI Build
+
+Build both legacy TUI applications from the repository root:
 
 ```bash
-cd tui/server && make tui   # builds OdyinkServer
-cd tui/client && make tui   # builds OdyinkClient
+make tui
 ```
 
-Or build both TUIs from the repository root:
+Or build one application at a time:
 
 ```bash
+cd tui/server
+make tui
+```
+
+```bash
+cd tui/client
 make tui
 ```
 

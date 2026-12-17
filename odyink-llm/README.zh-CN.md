@@ -90,15 +90,23 @@ SDL3 和 ImGui 从 `third_party/` 中的源码构建，不要求系统预先安�
 
 应用版本在编译时从顶层的 [`VERSION`](VERSION) 文件读取，并以编译宏 `ODYINK_VERSION` 传给 TUI 和 GUI 源文件。
 
-### 默认构建：GUI
+### 顶层构建目标
 
-在项目根目录构建两个 GUI：
+顶层 Makefile 提供以下目标：
+
+- `make` 或 `make gui`：构建两个 GUI 应用（默认）
+- `make tui`：构建两个旧 TUI 应用
+- `make clean`：清理所有构建产物
+
+使用 `make help` 可以查看这些目标。默认目标只构建 GUI；TUI 需要通过 `make tui` 单独构建。
+
+### GUI 构建
+
+构建两个 GUI 应用：
 
 ```bash
 make
 ```
-
-使用 `make help` 可以查看顶层可用目标。
 
 也可以只构建某个应用：
 
@@ -119,16 +127,23 @@ make
 
 CMake 的中间文件位于顶层 `build/` 目录。
 
-### 可选构建：旧 TUI
+### TUI 构建
+
+在项目根目录一次构建两端旧 TUI：
 
 ```bash
-cd tui/server && make tui   # 生成 OdyinkServer
-cd tui/client && make tui   # 生成 OdyinkClient
+make tui
 ```
 
-或在项目根目录一次构建两端 TUI：
+也可以只构建某个应用：
 
 ```bash
+cd tui/server
+make tui
+```
+
+```bash
+cd tui/client
 make tui
 ```
 

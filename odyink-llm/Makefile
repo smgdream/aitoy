@@ -1,4 +1,4 @@
-# Odyink GUI build
+# Odyink build entry point
 
 .DEFAULT_GOAL := all
 .PHONY: all gui tui cui clean help
