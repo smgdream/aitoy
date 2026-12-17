@@ -7,7 +7,7 @@ Odyink is a document-library manager and reader composed of two standalone progr
 - **Odyink Server**: manages a local document library, including importing, renaming, deleting, searching, and browsing documents.
 - **Odyink Client**: downloads the index from a configured website and downloads documents on demand for reading.
 
-Author: smgdream and LLM
+Author: smgdream and LLM  
 LLM: DeepSeek flash v4.1 1214
 
 The project provides two user interfaces:

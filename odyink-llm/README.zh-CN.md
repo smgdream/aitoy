@@ -7,7 +7,7 @@ Odyink 是一个文档库管理与阅读工具，由两个独立程序组成：
 - **Odyink Server**：管理本地文档库，支持导入、改名、删除、搜索和浏览文档。
 - **Odyink Client**：从配置的网站下载索引，按需下载并阅读文档。
 
-Author: smgdream and LLM
+Author: smgdream and LLM  
 LLM: DeepSeek flash v4.1 1214
 
 项目提供两种界面：
