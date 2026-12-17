@@ -12,8 +12,8 @@ LLM: DeepSeek flash v4.1 1214
 
 The project provides two user interfaces:
 
-- **ImGui GUI (default)**: SDL3 + OpenGL3 + Dear ImGui docking branch.
-- **Legacy TUI (optional)**: kept in each application directory and built with `make tui`.
+- **GUI (default)**: SDL3 + OpenGL3 + Dear ImGui docking branch.
+- **TUI**: kept in each application directory and built with `make tui`.
 
 ## Interface
 
@@ -197,12 +197,11 @@ editor=gedit
 ```ini
 datapath=./odydata/
 website=https://ody.ink/odydata
-editor=gedit
 ```
 
 `editor` is the command used by the server's Edit action. The document path is appended to it. If omitted, it defaults to `gedit` on Linux and `notepad.exe` on Windows. The value may include command-line arguments.
 
-The GUI setup/reinstall windows and the TUI installer provide an Editor field or page. Leaving it empty uses the system default.
+The server GUI setup/reinstall windows and the server TUI installer provide an Editor field or page. Leaving it empty uses the system default. Client installations do not write the editor setting.
 
 The data directory layout is:
 

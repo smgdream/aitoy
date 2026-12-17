@@ -68,13 +68,19 @@ Odyconf *ocfg_set_editor(Odyconf *ptr, const char *editor)
 
 int ocfg_save(const Odyconf *ptr, const char *cfg_file)
 {
-	const char *editor = ocfg_editor(ptr);
+	const char *editor = ptr->path.editor;
 
-	if (ptr->path.website[0] != '\0')
-		return fnewout(cfg_file, cat("datapath=%s\nwebsite=%s\neditor=%s\n"
-			, ptr->path.data_dir, ptr->path.website, editor));
-	return fnewout(cfg_file, cat("datapath=%s\neditor=%s\n"
-		, ptr->path.data_dir, editor));
+	if (ptr->path.website[0] != '\0') {
+		if (editor[0] != '\0')
+			return fnewout(cfg_file, cat("datapath=%s\nwebsite=%s\neditor=%s\n"
+				, ptr->path.data_dir, ptr->path.website, editor));
+		return fnewout(cfg_file, cat("datapath=%s\nwebsite=%s\n"
+			, ptr->path.data_dir, ptr->path.website));
+	}
+	if (editor[0] != '\0')
+		return fnewout(cfg_file, cat("datapath=%s\neditor=%s\n"
+			, ptr->path.data_dir, editor));
+	return fnewout(cfg_file, cat("datapath=%s\n", ptr->path.data_dir));
 }
 
 

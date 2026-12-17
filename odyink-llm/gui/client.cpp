@@ -61,7 +61,6 @@ private:
 	bool uninstalled_ = false;
 	char setup_path_[SIZE_BIG + 1] = "./odydata/";
 	char setup_website_[SIZE_BIG + 1] = "https://ody.ink/odydata";
-	char setup_editor_[SIZE_BIG + 1] = "";
 	char search_[TITLE_MAX_LEN + 1] = "";
 
 	bool has_selection_ = false;
@@ -111,8 +110,7 @@ private:
 	void validate_selection();
 	void select_document(uint32_t id);
 	void load_content();
-	bool install_client(const char *raw_path, const char *raw_website
-		, const char *raw_editor);
+	bool install_client(const char *raw_path, const char *raw_website);
 	void open_change_website();
 	bool busy() const { return index_fetching_ || doc_fetching_; }
 };
@@ -166,8 +164,7 @@ void ClientGui::shutdown()
 	return;
 }
 
-bool ClientGui::install_client(const char *raw_path, const char *raw_website
-	, const char *raw_editor)
+bool ClientGui::install_client(const char *raw_path, const char *raw_website)
 {
 	std::string data_path = normalize_input(raw_path);
 	std::string website = normalize_input(raw_website);
@@ -182,18 +179,12 @@ bool ClientGui::install_client(const char *raw_path, const char *raw_website
 		status_ = "Path or website is too long";
 		return false;
 	}
-	if (raw_editor != NULL && strlen(raw_editor) > SIZE_BIG) {
-		status_ = "Editor command is too long";
-		return false;
-	}
-
 	tmp = ocfg_create();
 	if (tmp == NULL) {
 		status_ = "Out of memory";
 		return false;
 	}
 	ocfg_setup(tmp, data_path.c_str(), website.c_str());
-	ocfg_set_editor(tmp, raw_editor);
 	if (ocfg_save(tmp, kConfigFile)) {
 		ocfg_free(tmp);
 		status_ = "Failed to write ody.conf";
@@ -213,7 +204,6 @@ bool ClientGui::install_client(const char *raw_path, const char *raw_website
 		need_layout = true;
 	snprintf(setup_path_, sizeof setup_path_, "%s", data_path.c_str());
 	snprintf(setup_website_, sizeof setup_website_, "%s", website.c_str());
-	snprintf(setup_editor_, sizeof setup_editor_, "%s", ocfg_editor(conf_));
 	status_ = "Odyink Client installed";
 	start_index_fetch();
 	return true;
@@ -260,16 +250,13 @@ void ClientGui::draw_setup()
 		ImGui::Spacing();
 		ImGui::InputText("Data path", setup_path_, sizeof setup_path_);
 		ImGui::InputText("Website", setup_website_, sizeof setup_website_);
-		ImGui::InputTextWithHint("Editor"
-			, OSTYPE ? "notepad.exe" : "gedit"
-			, setup_editor_, sizeof setup_editor_);
 		if (!status_.empty()) {
 			ImGui::Spacing();
 			ImGui::TextWrapped("%s", status_.c_str());
 		}
 		ImGui::Spacing();
 		if (ImGui::Button("Install"))
-			install_client(setup_path_, setup_website_, setup_editor_);
+			install_client(setup_path_, setup_website_);
 		ImGui::SameLine();
 		if (ImGui::Button("Quit"))
 			running = false;

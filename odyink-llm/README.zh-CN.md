@@ -12,8 +12,8 @@ LLM: DeepSeek flash v4.1 1214
 
 项目提供两种界面：
 
-- **ImGui 图形界面（默认）**：SDL3 + OpenGL3 + Dear ImGui docking 分支。
-- **旧 TUI（可选）**：保留在应用目录中，可通过 `make tui` 构建。
+- **GUI（默认）**：SDL3 + OpenGL3 + Dear ImGui docking 分支。
+- **TUI**：可通过 `make tui` 构建。
 
 ## 界面
 
@@ -197,12 +197,11 @@ editor=gedit
 ```ini
 datapath=./odydata/
 website=https://ody.ink/odydata
-editor=gedit
 ```
 
 `editor` 是服务端编辑文档时使用的命令，文档路径会追加在命令之后。未配置时 Linux 默认使用 `gedit`，Windows 默认使用 `notepad.exe`。该值可以包含命令行参数。
 
-GUI 的安装/重装窗口和 TUI 安装向导都提供 Editor 输入框或页面；留空即使用系统默认编辑器。
+服务端 GUI 的安装/重装窗口和服务端 TUI 安装向导提供 Editor 输入框或页面；留空即使用系统默认编辑器。客户端安装不会写入 editor 配置。
 
 数据目录结构：
 

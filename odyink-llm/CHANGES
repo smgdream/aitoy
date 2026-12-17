@@ -30,7 +30,7 @@
 - 原有字符界面保留为可选构建，原有文档管理与阅读功能保留。
 - 界面和构建入口术语统一为 TUI：`make tui`；`make cui` 保留为兼容别名。
 - 退出菜单/提示由 `Exit` 改为 `Quit`，TUI 主菜单退出快捷键由 `E` 改为 `Q`。
-- 服务端和客户端 TUI 安装向导新增 Editor 页面；客户端安装步骤调整为 Data path -> Editor -> Website -> 确认安装。
+- 服务端 TUI 安装向导新增 Editor 页面；客户端 TUI 不提供该页面。
 - GUI 与 TUI 的 About 页面均显示由 `VERSION` 提供的版本号。
 
 ## 配置
@@ -38,9 +38,10 @@
 - `ody.conf` 新增 `editor=...` 配置项，用于服务端编辑文档的命令。
 - `editor` 支持包含命令行参数，文档路径会追加在命令之后。
 - 未指定 `editor` 时使用系统默认值：Linux 为 `gedit`，Windows 为 `notepad.exe`。
-- 保存配置时写入 `editor`；旧配置没有 `editor` 时仍可加载并使用默认值。
-- GUI 的安装/重装窗口和 TUI 安装向导均可指定 editor；留空时使用默认编辑器。
-- Reinstall 会带出当前配置的 editor。
+- 保存配置时仅在 editor 已设置时写入；服务端安装会写入，客户端安装不写入。
+- 旧配置没有 `editor` 时仍可加载并使用默认值；客户端安装不写入 editor 配置。
+- 服务端 GUI 的安装/重装窗口和服务端 TUI 安装向导可指定 editor；留空时使用默认编辑器。
+- 服务端 GUI 的重新安装窗口会自动填入当前配置的编辑器命令。
 
 ## 构建与版本
 

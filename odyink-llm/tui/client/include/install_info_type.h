@@ -11,7 +11,6 @@ struct install_path {
 struct install_info {
 	struct install_path path;
 	char website[SIZE_BIG + 1];
-	char editor[SIZE_BIG + 1];
 };
 
 #endif
